@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CalisTree</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 30 16 16 30 2 16Z' fill='%230c1a2b' stroke='%23f2d04b' stroke-width='2.5'/><path d='M16 9v14M9 13h14' stroke='%23f2d04b' stroke-width='2.5'/></svg>">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<svg id="map" role="group" aria-label="Skill tree"><defs id="defs"></defs><g id="world"></g></svg>
+
+<header id="top">
+  <div id="rank"></div>
+  <nav id="tabs" aria-label="Branches"></nav>
+  <div class="actions">
+    <button id="btnTrain" class="btn" aria-expanded="false">In training <b id="trainCount"></b></button>
+    <button id="btnMenu" class="btn" aria-expanded="false">Save</button>
+  </div>
+</header>
+
+<div id="warn" role="alert" hidden></div>
+
+<div id="menu" class="pop" hidden>
+  <p id="saveInfo"></p>
+  <button id="btnExport" class="btn">Download backup</button>
+  <button id="btnImport" class="btn">Restore backup</button>
+  <button id="btnReset" class="btn danger">Reset progress</button>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+</div>
+
+<aside id="train" class="pop" aria-label="Skills in training" hidden></aside>
+<aside id="panel" aria-label="Skill details" hidden></aside>
+
+<footer id="bottom">
+  <div id="legend">
+    <span><i class="k locked"></i>Locked</span><span><i class="k open"></i>Unlocked</span><span><i class="k prog"></i>In progress</span><span><i class="k done"></i>Mastered</span>
+  </div>
+  <div class="zoom">
+    <input id="search" type="search" placeholder="Find a skill" aria-label="Find a skill" list="names"><datalist id="names"></datalist>
+    <button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zFit">Fit</button>
+  </div>
+</footer>
+
+<div id="toasts" aria-live="polite"></div>
+<dialog id="confirm"><p></p><form method="dialog"><button class="btn" value="no">Cancel</button><button class="btn danger" value="yes">Confirm</button></form></dialog>
+
+<script src="js/skills.js"></script>
+<script src="js/poses.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
