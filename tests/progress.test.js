@@ -37,3 +37,22 @@ test('progress survives a reload, and bad saves are kept aside', () => {
   assert.throws(() => p.apply({ logs: {} })); assert.throws(() => p.apply({ app: 'calistree', logs: { hang: [{ d: 'x', v: 1 }] } }));
   assert.equal(p.best('incline'), 15);
 });
+test('workouts use current steps only, rotate, and swap within a branch', () => {
+  const { Workout, FOCUS } = require('../js/workout.js');
+  const p = new Progress(SKILLS, mem());
+  assert.equal(Workout.build(p, 'full').length, 6);
+  p.log('hang', 30, '2026-01-01');
+  assert.deepEqual(Workout.candidates(p, 'pull'), ['scap', 'hang']); // hang waits: scapular pull is the current step
+  p.log('incline', 20, '2026-01-01'); p.log('pushup', 15, '2026-01-01');
+  const first = Workout.candidates(p, 'push')[0]; p.log(first, 1, '2026-01-02');
+  assert.notEqual(Workout.candidates(p, 'push')[0], first);
+  for (const f of Object.keys(FOCUS)) {
+    const ids = Workout.build(p, f);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) {
+      assert.ok(['open', 'prog'].includes(p.state(id)));
+      const n = Workout.swap(p, ids, id); if (n) assert.ok(!ids.includes(n) && p.byId.get(n).branch === p.byId.get(id).branch);
+    }
+  }
+  for (const s of SKILLS) for (const t of s.train) assert.ok(Workout.minutes(t[1], 90) > 0 && Workout.sets(t[1]) <= 6, s.id);
+});

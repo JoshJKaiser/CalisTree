@@ -176,7 +176,7 @@
   }, { passive: false });
   addEventListener('keydown', e => {
     if ($('#confirm').open) return;
-    if (e.key === 'Escape') { if (!$('#train').hidden || !$('#menu').hidden) popups(); else close(); return; }
+    if (e.key === 'Escape') { if (document.querySelector('.pop:not([hidden])')) popups(); else close(); return; }
     if (e.target.matches('input')) return;
     const n = e.target.closest && e.target.closest('.node');
     if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(n.dataset.id); $('#panel').focus(); }
@@ -242,9 +242,18 @@
     const s = P.byId.get(id), v = view(), x = innerWidth / 2 + cam.x + s.x * cam.k, y = innerHeight / 2 + cam.y + s.y * cam.k;
     if (cam.k < .6 || x < 60 || x > v.w - 60 || Math.abs(y - v.cy) > v.h / 2 - 60) center(id);
   }
+  // First target, then each gate, then mastery, then one more than the record.
+  function target(s) {
+    const best = P.best(s.id);
+    return best < s.start ? s.start : ([...P.children.get(s.id).map(c => P.byId.get(c).pre[s.id]), s.goal].filter(n => n > best).sort((a, b) => a - b)[0] || best + 1);
+  }
+  function video(id) {
+    const v = VIDEOS[id]; if (!v) return '';
+    return `<a class="video" href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span><b>${esc(v[1])}</b><small>${esc(v[2])} on YouTube</small></span></a>`;
+  }
   function renderPanel() {
     const s = P.byId.get(selected), b = BRANCHES[s.branch], st = P.state(s.id), best = P.best(s.id), kids = P.children.get(s.id), logs = P.logs[s.id] || [];
-    const next = best < s.start ? s.start : ([...kids.map(c => P.byId.get(c).pre[s.id]), s.goal].filter(n => n > best).sort((a, b) => a - b)[0] || best + 1);
+    const next = target(s);
     const pre = Object.entries(s.pre).map(([p, n]) => {
       const q = P.byId.get(p), have = P.best(p), ok = P.unlocked(p) && have >= n;
       return `<button class="req${ok ? ' ok' : ''}" data-go="${p}"><span>${esc(q.name)}</span><em>${ok ? '✓ ' : ''}${Math.min(have, n)} / ${short(q.unit, n)}</em><i><u style="width:${Math.min(100, have / n * 100)}%"></u></i></button>`;
@@ -256,6 +265,7 @@
       <div class="hero ${st}"><svg viewBox="0 0 100 100" aria-hidden="true">${poseSVG(s.pose)}</svg></div>
       <div class="meta"><span class="tag">${b.name}</span><span>${TIERS[s.tier]}</span><span class="st ${st}">${stateName[st]}</span></div>
       <h2>${esc(s.name)}</h2><p class="cue">${esc(s.cue)}</p>
+      ${video(s.id)}
       <p class="gear">${[...s.gear].map(g => `<span>${GEAR[g]}</span>`).join('')}</p>
       ${st === 'locked' ? `<section><h3>Unlock requirements</h3>${pre}</section>` : `
       <section class="logbox"><h3>Best clean set</h3>
@@ -281,8 +291,11 @@
     }
   });
   $('#panel').addEventListener('submit', e => {
-    e.preventDefault(); const id = selected, s = P.byId.get(id), res = P.log(id, Number($('#val').value), today());
-    refresh(); renderPanel(); $('#val').focus({ preventScroll: true });
+    e.preventDefault(); logSet(selected, Number($('#val').value)); $('#val').focus({ preventScroll: true });
+  });
+  function logSet(id, value) {
+    const s = P.byId.get(id), res = P.log(id, value, today());
+    refresh(); if (selected) renderPanel();
     if (res.mastered) { burst(id, true); toast('Skill mastered', s.name, { gold: 1 }); }
     else if (res.record) toast('New best', `${s.name}: ${short(s.unit, P.best(id))}`);
     else toast('Set logged', s.name);
@@ -290,7 +303,7 @@
       burst(u); const el = edges.findIndex(x => x.from === id && x.to === u); if (el >= 0) { edgeEls[el].classList.add('flash'); setTimeout(() => edgeEls[el].classList.remove('flash'), 1600); }
       toast('Skill unlocked', P.byId.get(u).name, { gold: 1, go: u });
     }, 350 + i * 300));
-  });
+  }
 
   function burst(id, big) {
     if (calm.matches) return;
@@ -311,7 +324,7 @@
 
   /* ── header, search, saves ── */
   function popups(show) {
-    for (const [p, b] of [['#train', '#btnTrain'], ['#menu', '#btnMenu']]) { const on = p === show && $(p).hidden; $(p).hidden = !on; $(b).setAttribute('aria-expanded', on); }
+    for (const [p, b] of [['#work', '#btnWork'], ['#train', '#btnTrain'], ['#menu', '#btnMenu']]) { const on = p === show && $(p).hidden; $(p).hidden = !on; $(b).setAttribute('aria-expanded', on); }
   }
   $('#btnTrain').onclick = () => popups('#train');
   $('#btnMenu').onclick = () => popups('#menu');
@@ -340,6 +353,62 @@
   };
   $('#btnReset').onclick = async () => { if (await ask('Erase all logged sets? This cannot be undone.')) { P.reset(); refresh(); if (selected) renderPanel(); popups(); toast('Progress reset', 'All logs erased'); } };
   addEventListener('storage', e => { if (e.key === Progress.KEY || e.key === null) { P.load(); refresh(); if (selected) renderPanel(); } });
+
+  /* ── workout ── */
+  const WORK_KEY = 'calistree.workout.v1';
+  let work = null;
+  function loadWork() {
+    work = null;
+    try {
+      const w = JSON.parse(storage.getItem(WORK_KEY));
+      // A session belongs to one day. Skills that are no longer unlocked are dropped.
+      if (w && w.d === today() && FOCUS[w.focus] && Array.isArray(w.ids)) work = { d: w.d, focus: w.focus, extra: !!w.extra, done: w.done || {}, ids: w.ids.filter(id => P.byId.has(id) && P.unlocked(id)) };
+    } catch (_) { /* no saved session */ }
+  }
+  function saveWork() { try { storage.setItem(WORK_KEY, JSON.stringify(work)); } catch (_) { /* the save warning already covers this */ } }
+  function newWork(focus, extra) { work = { d: today(), focus, extra, done: {}, ids: Workout.build(P, focus) }; saveWork(); renderWork(); }
+  const restSec = s => isTime(s.unit) ? (s.tier > 2 ? 150 : 75) : (s.tier > 2 ? 180 : s.tier > 1 ? 120 : 90);
+  function renderWork() {
+    if (!work) return;
+    const rows = work.ids.map(id => P.byId.get(id)), lines = s => s.train.slice(0, work.extra ? 2 : 1);
+    const mins = 5 + rows.reduce((m, s) => m + lines(s).reduce((n, t) => n + Workout.minutes(t[1], restSec(s)), 0), 0);
+    let total = 0, ticked = 0;
+    const cards = rows.map(s => {
+      const body = lines(s).map((t, i) => {
+        const key = `${s.id}.${i}`, n = Workout.sets(t[1]), d = Math.min(n, work.done[key] || 0); total += n; ticked += d;
+        return `<div class="wx"><span>${esc(t[0])}</span><em>${esc(t[1])}</em><div class="pips">${Array.from({ length: n }, (_, k) => `<button data-pip="${key}" data-n="${k + 1}" aria-pressed="${k < d}" aria-label="${esc(t[0])}, set ${k + 1} of ${n}">${k + 1}</button>`).join('')}</div></div>`;
+      }).join('');
+      return `<div class="wc" style="--c:${BRANCHES[s.branch].color}"><div class="wh"><svg viewBox="0 0 100 100" aria-hidden="true">${poseSVG(s.pose)}</svg><div><small>${BRANCHES[s.branch].name}</small><button class="wn" data-go="${s.id}">${esc(s.name)}</button></div>${Workout.swap(P, work.ids, s.id) ? `<button class="btn" data-swap="${s.id}">Swap</button>` : ''}</div>
+        ${body}<p class="note">Rest ${rest(s)}. Best ${P.best(s.id)}, next target ${short(s.unit, target(s))}.</p>
+        <form data-log="${s.id}"><label>Best clean set <input type="number" inputmode="numeric" min="1" max="999" step="1" required aria-label="Best clean set of ${esc(s.name)}, ${unitWord[s.unit]}"></label><span>${unitWord[s.unit]}</span><button class="btn">Log</button></form></div>`;
+    }).join('');
+    $('#work').innerHTML = `<div class="wt"><h2>Today's workout</h2><button class="x" data-x aria-label="Close">×</button></div>
+      <div class="seg" role="group" aria-label="Focus">${Object.entries(FOCUS).map(([k, f]) => `<button data-focus="${k}" aria-pressed="${k === work.focus}">${f.name}</button>`).join('')}</div>
+      <label class="chk"><input type="checkbox" id="extra"${work.extra ? ' checked' : ''}> Add an accessory exercise per skill</label>
+      <p class="note">About ${Math.round(mins / 5) * 5} min, warm-up included. ${ticked} of ${total} sets done.</p>
+      <div class="bar"><i style="width:${total ? ticked / total * 100 : 0}%"></i></div>
+      ${rows.length ? `<p class="warm"><b>Warm up, 5 min.</b> Arm circles, wrist rocks on the mat, 10 scapular pulls, 10 slow squats, then an easy set of the first exercise.</p>${cards}
+      <p class="note">If you can't reach the listed range, do each set to about one rep short of failure.</p>` : '<p class="warm">Every unlocked skill in this focus is mastered. Pick another focus.</p>'}
+      <button class="btn" data-new>Start over with a new workout</button>`;
+  }
+  $('#btnWork').onclick = () => {
+    if ($('#work').hidden) { loadWork(); if (!work || !work.ids.length) newWork(work ? work.focus : 'full', work ? work.extra : false); else renderWork(); if (selected) close(); }
+    popups('#work');
+  };
+  $('#work').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if ('x' in d) { popups(); $('#btnWork').focus(); }
+    else if (d.go) select(d.go);
+    else if (d.focus) { if (d.focus !== work.focus) newWork(d.focus, work.extra); }
+    else if ('new' in d) newWork(work.focus, work.extra);
+    else if (d.swap) { const n = Workout.swap(P, work.ids, d.swap); if (n) { work.ids[work.ids.indexOf(d.swap)] = n; saveWork(); renderWork(); } }
+    else if (d.pip) {
+      const n = Number(d.n); work.done[d.pip] = work.done[d.pip] === n ? n - 1 : n; saveWork(); renderWork();
+      $('#work').querySelector(`[data-pip="${d.pip}"][data-n="${n}"]`).focus({ preventScroll: true });
+    }
+  });
+  $('#work').addEventListener('change', e => { if (e.target.id === 'extra') { work.extra = e.target.checked; saveWork(); renderWork(); $('#extra').focus(); } });
+  $('#work').addEventListener('submit', e => { e.preventDefault(); logSet(e.target.dataset.log, Number(e.target.querySelector('input').value)); renderWork(); });
 
   /* ── background ── */
   const cv = $('#sky'), cx = cv.getContext('2d'); let stars = [], embers = [], last = 0;

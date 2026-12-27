@@ -13,6 +13,7 @@ Progress is stored in that browser's local storage. It is lost if you clear site
 - **Unlocking:** every link has a gate, such as 15 hanging knee raises → hanging leg raise. Log your best single clean set. A skill unlocks when all its gates are met.
 - **First target / mastery:** the first target is where to start once a skill unlocks. Reaching the goal marks it mastered. Gates are often lower than mastery, so you can move on first.
 - **Training:** each skill lists three exercises with sets and reps, plus rest.
+- **Create workout:** builds a session from the skills you are on now, one per branch for a full-body day. It favours skills that still hold back another skill, then the least recently trained. You can change the focus, swap a skill, tick off sets and log results. It lasts for the day.
 - **Dashed lines** (shown when a skill is selected) are links to other branches.
 
 ## Equipment
