@@ -56,3 +56,11 @@ test('workouts use current steps only, rotate, and swap within a branch', () => 
   }
   for (const s of SKILLS) for (const t of s.train) assert.ok(Workout.minutes(t[1], 90) > 0 && Workout.sets(t[1]) <= 6, s.id);
 });
+test('video links point at real skills and use valid YouTube ids', () => {
+  const { VIDEOS } = require('../js/videos.js');
+  const ids = new Set(SKILLS.map(s => s.id));
+  for (const [k, v] of Object.entries(VIDEOS)) {
+    assert.ok(ids.has(k), k); assert.match(v[0], /^[\w-]{11}$/, k); assert.ok(v[1] && v[2], k);
+  }
+  assert.deepEqual([...ids].filter(i => !VIDEOS[i]).sort(), ['lsitdip', 'lsitmu']);
+});

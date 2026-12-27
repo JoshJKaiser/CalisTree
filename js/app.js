@@ -248,8 +248,8 @@
     return best < s.start ? s.start : ([...P.children.get(s.id).map(c => P.byId.get(c).pre[s.id]), s.goal].filter(n => n > best).sort((a, b) => a - b)[0] || best + 1);
   }
   function video(id) {
-    const v = VIDEOS[id]; if (!v) return '';
-    return `<a class="video" href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span><b>${esc(v[1])}</b><small>${esc(v[2])} on YouTube</small></span></a>`;
+    const v = VIDEOS[id]; if (!v) return '<p class="novid">No trusted how-to video found for this exact skill.</p>';
+    return `<a class="video" href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span><b>${esc(v[1])}</b><small>${esc(v[2])} on YouTube${v[3] ? '. Related tutorial, not this exact step' : ''}</small></span></a>`;
   }
   function renderPanel() {
     const s = P.byId.get(selected), b = BRANCHES[s.branch], st = P.state(s.id), best = P.best(s.id), kids = P.children.get(s.id), logs = P.logs[s.id] || [];

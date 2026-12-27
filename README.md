@@ -4,7 +4,7 @@ A calisthenics skill tree that runs locally in a browser. 139 skills in six bran
 
 ## Run it
 
-Open `index.html`. There is no install, server, account or network access.
+Open `index.html`. There is no install, server or account, and it works offline. Only the video links need internet.
 
 Progress is stored in that browser's local storage. It is lost if you clear site data, and it does not carry over to another browser. Use **Save → Download backup** occasionally; **Restore backup** loads it anywhere.
 
@@ -14,6 +14,7 @@ Progress is stored in that browser's local storage. It is lost if you clear site
 - **First target / mastery:** the first target is where to start once a skill unlocks. Reaching the goal marks it mastered. Gates are often lower than mastery, so you can move on first.
 - **Training:** each skill lists three exercises with sets and reps, plus rest.
 - **Create workout:** builds a session from the skills you are on now, one per branch for a full-body day. It favours skills that still hold back another skill, then the least recently trained. You can change the focus, swap a skill, tick off sets and log results. It lasts for the day.
+- **How-to videos:** 137 of 139 skills link to a YouTube video, kept in `js/videos.js`. They were matched by title and channel, not watched in full. A link marked as related covers a wider progression or close variation.
 - **Dashed lines** (shown when a skill is selected) are links to other branches.
 
 ## Equipment
