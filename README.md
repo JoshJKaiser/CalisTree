@@ -6,6 +6,14 @@ A calisthenics skill tree that runs locally in a browser. 139 skills in six bran
 
 Open `index.html`. There is no install, server or account, and it works offline. Only the video links need internet.
 
+### On an iPhone
+
+Open the hosted page in Safari, tap **Share → Add to Home Screen**, and open it from that icon. It runs full screen and progress stays in local storage between launches.
+
+iOS keeps the Home Screen app's storage separate from Safari's, so progress logged in a Safari tab does not appear there. Move it with a backup. Safari also deletes a site's storage after 7 days of use without a visit; Home Screen apps are [exempt](https://webkit.org/tracking-prevention/). Removing the icon can erase its progress.
+
+### Saved progress
+
 Progress is stored in that browser's local storage. It is lost if you clear site data, and it does not carry over to another browser. Use **Save → Download backup** occasionally; **Restore backup** loads it anywhere.
 
 ## How it works
