@@ -217,7 +217,7 @@
     drawCross(); renderTrain(active);
     $('#warn').hidden = !P.saveError;
     if (P.saveError) $('#warn').textContent = 'Progress could not be saved or read in this browser. Allow site data for this page, or download a backup before closing it.';
-    $('#saveInfo').textContent = P.updated ? `Saved in this browser. Last change ${new Date(P.updated).toLocaleString()}. Clearing site data erases it, so keep an occasional backup.` : 'Progress saves in this browser each time you log a set.';
+    $('#saveInfo').textContent = P.updated ? `Saved on this device. Last change ${new Date(P.updated).toLocaleString()}. Clearing site data erases it, so keep an occasional backup.` : 'Progress saves on this device each time you log a set.';
   }
   function drawCross() {
     const g = $('#cross'); if (!selected) { g.innerHTML = ''; return; }
@@ -339,7 +339,17 @@
   $('#search').addEventListener('change', () => find(true));
   $('#search').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(false); } });
   const ask = text => new Promise(r => { const d = $('#confirm'); d.querySelector('p').textContent = text; d.returnValue = 'no'; d.onclose = () => r(d.returnValue === 'yes'); d.showModal(); });
-  $('#btnExport').onclick = () => {
+  // iOS keeps Home Screen apps' storage apart from Safari's, and Safari clears a site's storage after 7 days of use without a visit.
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const homeApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  $('#homeInfo').hidden = !iOS || homeApp;
+  $('#btnExport').onclick = async () => {
+    if (iOS && navigator.canShare) {
+      const f = new File([P.serialize()], `calistree-backup-${today()}.json`, { type: 'application/json' });
+      if (navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; /* otherwise download instead */ }
+      }
+    }
     const a = document.createElement('a'), u = URL.createObjectURL(new Blob([P.serialize()], { type: 'application/json' }));
     a.href = u; a.download = `calistree-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
   };

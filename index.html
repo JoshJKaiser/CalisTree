@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1c2f">
+<!-- iPhone Home Screen: full screen, own icon and name. Progress is kept in that app's own storage. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CalisTree">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>CalisTree</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 30 16 16 30 2 16Z' fill='%230c1a2b' stroke='%23f2d04b' stroke-width='2.5'/><path d='M16 9v14M9 13h14' stroke='%23f2d04b' stroke-width='2.5'/></svg>">
 <link rel="stylesheet" href="css/fonts.css">
@@ -26,6 +32,7 @@
 
 <div id="menu" class="pop" hidden>
   <p id="saveInfo"></p>
+  <p id="homeInfo" hidden>To keep progress on this iPhone, tap Share, then Add to Home Screen, and always open CalisTree from that icon. The icon keeps its own progress, separate from Safari. To move what you logged here, download a backup and restore it there.</p>
   <button id="btnExport" class="btn">Download backup</button>
   <button id="btnImport" class="btn">Restore backup</button>
   <button id="btnReset" class="btn danger">Reset progress</button>
